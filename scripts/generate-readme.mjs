@@ -1,11 +1,13 @@
 // Regenerate README.md from prompts.json (single source of truth).
 // Usage: node scripts/generate-readme.mjs
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const VD = "https://heydreaming.com";
+// Each prompt has a live, indexable page on HeyDreaming at /prompts/<slug>.
+const promptUrl = (slug) => `${VD}/prompts/${slug}`;
 const data = JSON.parse(readFileSync(resolve(ROOT, "prompts.json"), "utf8"));
 const anchor = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -20,8 +22,14 @@ for (const s of data.sections) {
   md += `## ${s.name}\n\n*${s.brief}*\n\n`;
   for (const p of s.prompts) {
     md += `### ${p.title}\n`;
+    // Only emit the preview <img> if the asset actually exists — keeps the README
+    // free of broken-image placeholders until poster images are added.
+    if (existsSync(resolve(ROOT, "images", `${p.slug}.png`))) {
+      md += `<img src="images/${p.slug}.png" alt="${p.title}" width="320">\n\n`;
+    }
     md += `\`${p.duration} · ${p.aspect}\`${p.tags?.length ? " · " + p.tags.map((t) => "`" + t + "`").join(" ") : ""}\n\n`;
     md += "```\n" + p.prompt + "\n```\n\n";
+    md += `**[▶ Generate this into a scored ad video on HeyDreaming →](${promptUrl(p.slug)})**\n\n`;
   }
   md += `[⬆ back to top](#-awesome-ai-video-ad-prompts)\n\n---\n\n`;
 }
